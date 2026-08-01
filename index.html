@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>GestureCam - Air Drawing, Generative Plant & 3D Spatial FX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app" class="app-container">
+    <!-- TOP NAVBAR -->
+    <header class="navbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <span class="pulse-ring"></span>
+          📷
+        </div>
+        <div class="brand-text">
+          <h1>Gesture<span>Cam Studio</span></h1>
+          <span class="badge gpu-badge" id="gpuStatus">TouchDesigner Spatial 3D</span>
+        </div>
+      </div>
+
+      <div class="header-status">
+        <div class="status-pill spatial-pill">
+          <span class="pill-label">3D Spatial:</span>
+          <span id="activeSpatialName" class="pill-val">Hyper Cube</span>
+        </div>
+        <div class="status-pill filter-pill">
+          <span class="pill-label">Filter:</span>
+          <span id="activeFilterName" class="pill-val">Original</span>
+        </div>
+        <div class="status-pill intensity-pill" id="intensityPill">
+          <span class="pill-label">Intensity:</span>
+          <span id="intensityVal" class="pill-val">100%</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnSound" class="icon-btn" title="Toggle Sound">
+          <span id="soundIcon">🔊</span>
+        </button>
+        <button id="btnGuide" class="icon-btn" title="Gesture Guide">
+          <span>❓</span>
+        </button>
+        <button id="btnGallery" class="icon-btn gallery-trigger" title="Photo Gallery">
+          <span>🖼️</span>
+          <span id="galleryCount" class="badge-count">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CAMERA VIEWPORT -->
+    <main class="viewport-container">
+      <div class="camera-card">
+        <video id="webcam" playsinline muted></video>
+        <canvas id="filterCanvas"></canvas>
+
+        <!-- AIR DRAWING FLOATING CONTROLS PANEL (Reference Image 1) -->
+        <div id="airDrawToolbar" class="air-draw-panel hidden">
+          <div class="panel-header">
+            <span>🖊️ Neon Air Draw</span>
+            <span class="draw-status-badge">Pointing 👉 to Draw</span>
+          </div>
+
+          <!-- Color Palette Picker -->
+          <div class="color-palette">
+            <button class="color-swatch active" data-color="#00f3ff" style="background: #00f3ff;"></button>
+            <button class="color-swatch" data-color="#ff007f" style="background: #ff007f;"></button>
+            <button class="color-swatch" data-color="#ffee00" style="background: #ffee00;"></button>
+            <button class="color-swatch" data-color="#00ff66" style="background: #00ff66;"></button>
+            <button class="color-swatch" data-color="#ff3333" style="background: #ff3333;"></button>
+            <button class="color-swatch" data-color="#ffffff" style="background: #ffffff;"></button>
+          </div>
+
+          <!-- Brush Thickness -->
+          <div class="brush-size-control">
+            <span class="control-label">Thickness</span>
+            <input type="range" id="brushSizeSlider" min="2" max="24" value="8">
+          </div>
+
+          <!-- Air Draw Action Buttons -->
+          <div class="panel-actions">
+            <button id="btnUndoDraw" class="panel-btn" title="Undo Last Stroke">↩️ Undo</button>
+            <button id="btnRedoDraw" class="panel-btn" title="Redo Stroke">↪️ Redo</button>
+            <button id="btnClearDraw" class="panel-btn danger-panel-btn" title="Clear Canvas">🗑️ Clear</button>
+          </div>
+        </div>
+
+        <!-- LOADING OVERLAY -->
+        <div id="loadingOverlay" class="overlay-screen">
+          <div class="loader-spinner"></div>
+          <h3>Initializing TouchDesigner AI Hand FX</h3>
+          <p>Grant camera access & hardware acceleration...</p>
+        </div>
+
+        <!-- HUD GESTURE BADGE OVERLAY -->
+        <div id="hudGesture" class="hud-gesture-badge">
+          <div class="hud-ring-container">
+            <svg class="progress-ring" width="56" height="56">
+              <circle class="ring-bg" cx="28" cy="28" r="24"/>
+              <circle id="holdProgressRing" class="ring-fill" cx="28" cy="28" r="24"/>
+            </svg>
+            <span id="hudEmoji" class="hud-emoji">🖐️</span>
+          </div>
+          <div class="hud-info">
+            <span id="hudLabel" class="hud-label">Open Palm</span>
+            <span id="hudAction" class="hud-action">Filter Reset</span>
+          </div>
+        </div>
+
+        <!-- COUNTDOWN SHUTTER OVERLAY -->
+        <div id="countdownOverlay" class="countdown-overlay hidden">
+          <span id="countdownNumber" class="countdown-num">3</span>
+        </div>
+
+        <!-- FLIP CAMERA BUTTON FOR MOBILE -->
+        <button id="btnFlipCam" class="floating-btn flip-btn" title="Flip Camera">
+          <span>🔄</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- BOTTOM CONTROL PANEL -->
+    <footer class="controls-panel">
+      <!-- SPATIAL 3D FX SELECTOR BAR -->
+      <div class="selector-section">
+        <span class="section-title">✨ TouchDesigner Spatial 3D Hand FX:</span>
+        <div class="filter-selector-wrapper">
+          <div id="spatialList" class="filter-pill-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- CAMERA VISUAL FILTERS BAR -->
+      <div class="selector-section">
+        <span class="section-title">🎨 Camera Visual Filters:</span>
+        <div class="filter-selector-wrapper">
+          <div id="filterList" class="filter-pill-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Control Toolbar -->
+      <div class="toolbar">
+        <button id="btnToggleSkeleton" class="tool-btn active" title="Toggle Hand Skeleton (Green/Red)">
+          <span class="btn-icon">🦴</span>
+          <span class="btn-text">TD Skeleton</span>
+        </button>
+
+        <button id="btnShutter" class="shutter-btn" title="Take Snapshot (or use 👌 OK sign)">
+          <div class="shutter-inner"></div>
+        </button>
+
+        <button id="btnResetFilter" class="tool-btn" title="Reset All Filters">
+          <span class="btn-icon">🔄</span>
+          <span class="btn-text">Reset</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- GESTURE GUIDE MODAL -->
+    <div id="guideModal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2><span>🖐️</span> Hand Gesture Controls</h2>
+          <button id="btnCloseGuide" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="guide-intro">Show hand gestures to your camera to control 3D Spatial Hand FX, Air Draw, and capture photos!</p>
+          <div id="gestureGuideGrid" class="gesture-grid">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHOTO GALLERY DRAWER -->
+    <div id="galleryDrawer" class="drawer-overlay hidden">
+      <div class="drawer-card">
+        <div class="drawer-header">
+          <h2><span>🖼️</span> Captured Snapshots</h2>
+          <div class="drawer-actions">
+            <button id="btnClearGallery" class="text-btn danger-btn">Clear All</button>
+            <button id="btnCloseGallery" class="close-btn">&times;</button>
+          </div>
+        </div>
+        <div id="galleryGrid" class="gallery-grid">
+          <div class="empty-gallery">
+            <span class="empty-icon">📷</span>
+            <p>No snapshots yet! Use <strong>👌 OK gesture</strong> or tap shutter to capture photos.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>
